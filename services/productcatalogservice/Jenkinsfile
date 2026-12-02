@@ -1,0 +1,57 @@
+pipeline {
+  agent any
+  options { disableConcurrentBuilds() }
+  triggers { pollSCM('H/2 * * * *') }
+  environment {
+    IMAGE      = 'nadakhaled55/productcatalogservice'
+    SVC_DIR    = 'services/productcatalogservice'
+    KUBECONFIG = '/var/jenkins_home/.kube/config'
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script { env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() }
+        echo "Building ${IMAGE}:${TAG}"
+      }
+    }
+    stage('Test') {
+      steps { dir("${env.SVC_DIR}") { sh 'go test ./...' } }
+    }
+    stage('Build image') {
+      steps { sh "docker build -t ${IMAGE}:${TAG} ${SVC_DIR}" }
+    }
+    stage('Scan image') {
+      steps { sh "trivy image --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress ${IMAGE}:${TAG}" }
+    }
+    stage('Push image') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+          sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
+          sh "docker push ${IMAGE}:${TAG}"
+          sh 'docker logout'
+        }
+      }
+    }
+    stage('Deploy') {
+      steps {
+        script { env.DEPLOYED = 'true' }
+        sh "kubectl -n boutique set image deployment/productcatalogservice server=${IMAGE}:${TAG}"
+      }
+    }
+    stage('Verify') {
+      steps { sh 'kubectl -n boutique rollout status deployment/productcatalogservice --timeout=180s' }
+    }
+  }
+  post {
+    failure {
+      script {
+        // roll back only if we actually changed the deployment in this run
+        if (env.DEPLOYED == 'true') {
+          sh 'kubectl -n boutique rollout undo deployment/productcatalogservice || true'
+        }
+      }
+    }
+    always { sh "docker rmi ${IMAGE}:${TAG} || true" }
+  }
+}
