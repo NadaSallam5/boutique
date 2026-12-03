@@ -45,6 +45,8 @@ spec:
           value: "checkoutservice:5050"
         - name: AD_SERVICE_ADDR
           value: "adservice:9555"
+        - name: SHOPPING_ASSISTANT_SERVICE_ADDR
+          value: "shoppingassistantservice:80"
         - name: ENV_PLATFORM
           value: "local"
         - name: DISABLE_PROFILER
