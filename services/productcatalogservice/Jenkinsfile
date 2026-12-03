@@ -22,7 +22,7 @@ pipeline {
       steps { sh "docker build -t ${IMAGE}:${TAG} ${SVC_DIR}" }
     }
     stage('Scan image') {
-      steps { sh "trivy image --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress ${IMAGE}:${TAG}" }
+      steps { sh "trivy image --timeout 15m --scanners vuln --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress ${IMAGE}:${TAG}" }
     }
     stage('Push image') {
       steps {
