@@ -10,7 +10,7 @@
   "dependencies": {
     "@google-cloud/profiler": "8.0.1",
     "@google-cloud/trace-agent": "8.0.0",
-    "@grpc/grpc-js": "1.14.4",
+    "@grpc/grpc-js": "1.14.7",
     "@grpc/proto-loader": "0.8.1",
     "async": "3.2.6",
     "google-protobuf": "4.0.2",
@@ -23,5 +23,9 @@
     "@opentelemetry/sdk-node": "0.222.0",
     "pino": "10.3.1",
     "xml2js": "0.6.2"
+  },
+  "overrides": {
+    "protobufjs": "^7.6.6",
+    "form-data": "^2.5.6"
   }
 }
