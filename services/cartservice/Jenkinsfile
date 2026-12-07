@@ -36,7 +36,7 @@ pipeline {
     stage('Deploy') {
       steps {
         script { env.DEPLOYED = 'true' }
-        sh "kubectl -n boutique set image deployment/cartservice server=${IMAGE}:${TAG}"
+        sh "kubectl -n boutique set image deployment/cartservice server=${IMAGE}:broken-tag"
       }
     }
     stage('Verify') {
