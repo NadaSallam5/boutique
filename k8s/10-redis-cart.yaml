@@ -18,8 +18,8 @@ spec:
       terminationGracePeriodSeconds: 5
       securityContext:
         runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
+        runAsUser: 999 
+        runAsGroup: 999 
         fsGroup: 999
         seccompProfile:
           type: RuntimeDefault
