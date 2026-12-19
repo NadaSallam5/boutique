@@ -3,9 +3,9 @@ pipeline {
   options { disableConcurrentBuilds() }
   triggers { pollSCM('H/2 * * * *') }
   environment {
-    IMAGE      = 'nadakhaled55/frontend'
-    SVC_DIR    = 'services/frontend'
-    KUBECONFIG = '/var/jenkins_home/.kube/config'
+    IMAGE   = 'nadakhaled55/frontend'
+    SVC_DIR = 'services/frontend'
+    SERVICE = 'frontend'
   }
   stages {
     stage('Checkout') {
@@ -33,25 +33,27 @@ pipeline {
         }
       }
     }
-    stage('Deploy') {
+    stage('Update GitOps repo') {
       steps {
-        script { env.DEPLOYED = 'true' }
-        sh "kubectl -n boutique set image deployment/frontend server=${IMAGE}:${TAG}"
-      }
-    }
-    stage('Verify') {
-      steps { sh 'kubectl -n boutique rollout status deployment/frontend --timeout=180s' }
-    }
-  }
-  post {
-    failure {
-      script {
-        // roll back only if we actually changed the deployment in this run
-        if (env.DEPLOYED == 'true') {
-          sh 'kubectl -n boutique rollout undo deployment/frontend || true'
+        withCredentials([usernamePassword(credentialsId: 'github-gitops', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+          sh '''
+            rm -rf gitops
+            git clone https://$GH_USER:$GH_TOKEN@github.com/NadaSallam5/boutique-gitops-training.git gitops
+            cd gitops
+            git config user.name "jenkins"
+            git config user.email "jenkins@local"
+            git checkout -b image-$SERVICE-$TAG
+            sed -i "/^  $SERVICE:/,/^  [a-z]/ s/^\\(      tag: \\).*/\\1$TAG/" environments/dev/values.yaml
+            git diff --stat
+            test "$(git diff --numstat | wc -l)" = "1"
+            git commit -am "$SERVICE: image tag $TAG"
+            git push origin image-$SERVICE-$TAG
+          '''
         }
       }
     }
+  }
+  post {
     always { sh "docker rmi ${IMAGE}:${TAG} || true" }
   }
 }
